@@ -1,6 +1,6 @@
 python-dotenv
 flask
-google-generativeai
+google-genai
 requests
 streamlit
 beautifulsoup4

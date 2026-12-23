@@ -2,7 +2,8 @@ import os
 import requests
 import json
 from bs4 import BeautifulSoup
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from dotenv import load_dotenv
 
 
@@ -10,7 +11,7 @@ from dotenv import load_dotenv
 load_dotenv()
 SERPER_API_KEY = os.getenv("SERP_API_KEY")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-genai.configure(api_key=GOOGLE_API_KEY)
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 
 def search_articles(query):
     """ 
@@ -110,36 +111,32 @@ def get_system_prompt(content):
     """
 
     
-def get_llm_model():
-    return genai.GenerativeModel(
-        model_name="gemini-1.5-flash-8b-exp-0827",
-        generation_config={
-            "temperature": 1,
-            "top_p": 0.95,
-            "top_k": 64,
-            "max_output_tokens": 8192,
-            "response_mime_type": "text/plain",
-        }
-    )
+def get_llm_client():
+    return genai.Client(api_key=GOOGLE_API_KEY)
 
+
+def get_generation_config(system_prompt):
+    return types.GenerateContentConfig(
+        system_instruction=system_prompt,
+        temperature=1,
+        top_p=0.95,
+        top_k=64,
+        max_output_tokens=8192,
+        response_mime_type="text/plain",
+    )
 
 
 def generate_answer(content, query):
     """
-    Generates an answer from the concatenated content using GPT-4.
+    Generates an answer from the concatenated content using Gemini.
     The content and the user's query are used to generate a contextual answer.
     """
-    # Create the prompt based on the content and the query
-    model = get_llm_model()
+    client = get_llm_client()
     system_prompt = get_system_prompt(content)
 
-    chat_session = model.start_chat(
-        history=[{
-            "role": "model",
-            "parts": system_prompt
-        }]
+    response = client.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=query,
+        config=get_generation_config(system_prompt),
     )
-
-    response = chat_session.send_message(query)
     return response.text
-
